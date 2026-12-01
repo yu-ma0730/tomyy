@@ -1,103 +1,1844 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FX分析ナビ - テクニカル & ファンダメンタル</title>
-    <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>提案文作成ツール - 改善版</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+
+:root{
+  --bg:#f4f6f9;
+  --white:#fff;
+  --border:#e0e4ec;
+  --text:#1a1d2e;
+  --muted:#8a90a8;
+  --primary:#2563eb;
+  --success:#16a34a;
+  --warning:#dc2626;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;min-height:100vh;padding:24px 16px 60px;}
+
+.container{max-width:700px;margin:0 auto;}
+
+.steps{display:flex;align-items:center;justify-content:center;margin-bottom:28px;gap:8px;flex-wrap:wrap;}
+.step{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.step-circle{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-weight:700;background:var(--border);color:var(--muted);transition:all 0.3s;}
+.step-circle.active{background:var(--primary);color:#fff;}
+.step-circle.done{background:var(--success);color:#fff;}
+.step-text{font-size:0.63rem;color:var(--muted);white-space:nowrap;}
+
+.card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:24px 20px;display:flex;flex-direction:column;gap:16px;}
+.page{display:none;}
+.page.show{display:block;}
+
+.card-title{font-size:1.05rem;font-weight:700;color:var(--primary);text-align:center;letter-spacing:0.04em;}
+.card-desc{font-size:0.82rem;color:var(--muted);text-align:center;line-height:1.7;}
+
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:0.75rem;font-weight:700;color:var(--muted);letter-spacing:0.05em;}
+
+textarea,input[type="text"],input[type="password"],input[type="file"]{
+  background:var(--bg);border:1px solid var(--border);border-radius:7px;
+  color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:0.88rem;
+  padding:10px 12px;resize:vertical;transition:border-color 0.2s;width:100%;
+}
+textarea:focus,input:focus{outline:none;border-color:var(--primary);}
+textarea::placeholder,input::placeholder{color:var(--muted);font-size:0.8rem;}
+
+.row2{display:flex;gap:10px;}
+.row2 .field{flex:1;}
+
+.btn{width:100%;padding:13px;border-radius:8px;font-size:0.9rem;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;border:none;transition:opacity 0.15s,transform 0.1s;}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-secondary{background:#7c3aed;color:#fff;}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn:hover{opacity:0.85;}
+.btn:disabled{opacity:0.5;cursor:not-allowed;}
+
+.divider{border:none;border-top:1px solid var(--border);}
+.err{color:var(--warning);font-size:0.78rem;display:none;}
+.success-msg{color:var(--success);font-size:0.78rem;display:none;}
+
+.loading{display:none;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:0.82rem;padding:20px 0;}
+.loading.show{display:flex;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--primary);animation:blink 1.2s infinite;}
+.dot:nth-child(2){animation-delay:0.2s;}
+.dot:nth-child(3){animation-delay:0.4s;}
+@keyframes blink{0%,80%,100%{opacity:0.2;}40%{opacity:1;}}
+
+.image-upload-section{background:var(--bg);border:2px dashed var(--primary);border-radius:10px;padding:24px 16px;text-align:center;cursor:pointer;transition:all 0.3s;}
+.image-upload-section.drag-over{background:var(--primary);opacity:0.1;border-color:var(--primary);}
+.image-upload-section.has-image{border-style:solid;border-color:var(--success);}
+
+.upload-icon{font-size:2.5rem;margin-bottom:8px;}
+.upload-text{font-size:0.85rem;font-weight:500;color:var(--text);margin-bottom:4px;}
+.upload-hint{font-size:0.75rem;color:var(--muted);}
+
+input[type="file"]#imageInput{display:none;}
+
+.image-preview{display:none;margin:12px 0;text-align:center;}
+.image-preview img{max-width:200px;max-height:150px;border-radius:8px;border:1px solid var(--border);}
+
+.extraction-controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.extraction-controls button{flex:1;min-width:100px;}
+
+.extraction-result{background:var(--bg);border-radius:8px;padding:12px;margin-top:12px;display:none;border-left:4px solid var(--success);}
+.extraction-result.show{display:block;}
+.extraction-result.error{border-left-color:var(--warning);}
+
+.proposal-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;}
+.tab-btn{padding:8px 12px;font-size:0.8rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all 0.2s;}
+.tab-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+.proposal-card{background:var(--bg);border-radius:8px;padding:16px;border-left:4px solid var(--primary);margin-top:12px;}
+.proposal-title{font-size:0.9rem;font-weight:700;color:var(--primary);margin-bottom:10px;}
+.proposal-text{font-size:0.85rem;line-height:1.8;color:var(--text);white-space:pre-wrap;margin-bottom:12px;max-height:300px;overflow-y:auto;}
+
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.score-item{background:var(--white);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:0.75rem;}
+.score-label{font-weight:700;color:var(--muted);margin-bottom:4px;}
+.score-stars{color:#d97706;font-size:0.85rem;}
+
+.action-buttons{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.action-btn{flex:1;padding:10px;font-size:0.8rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;cursor:pointer;min-width:80px;}
+.action-btn:hover{background:var(--border);}
+.action-btn.primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+.eval-section{background:var(--bg);border-radius:8px;padding:14px;margin-top:14px;border-left:4px solid #7c3aed;}
+.eval-title{font-size:0.75rem;font-weight:700;color:var(--muted);letter-spacing:0.06em;margin-bottom:8px;}
+.eval-textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:0.8rem;resize:vertical;min-height:150px;}
+
+.api-badge{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:0.8rem;color:var(--primary);display:flex;align-items:center;gap:8px;}
+.api-badge span{font-weight:700;}
+
+.info-box{background:#f0f9ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px;font-size:0.8rem;color:var(--text);margin-bottom:12px;}
+.info-box-title{font-weight:700;color:var(--primary);margin-bottom:4px;}
+
+.experience-level-section{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;padding:14px;background:var(--bg);border-radius:8px;border-left:4px solid var(--primary);}
+.experience-level-title{font-size:0.85rem;font-weight:700;color:var(--primary);margin-bottom:8px;}
+.experience-level-options{display:flex;flex-direction:column;gap:8px;}
+.experience-level-option{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 10px;border-radius:6px;transition:background 0.2s;}
+.experience-level-option:hover{background:var(--white);}
+.experience-level-option input[type="checkbox"]{cursor:pointer;width:18px;height:18px;accent-color:var(--primary);}
+.experience-level-option label{cursor:pointer;flex:1;font-size:0.85rem;display:flex;align-items:center;gap:8px;}
+.experience-level-icon{font-size:1rem;}
+
+@media (prefers-color-scheme: dark) {
+  body{background:#1a1d2e;}
+  .card{background:#2d3142;}
+  .card-desc{color:#a8afc1;}
+  #profileModal > div{background:#2d3142;}
+  #profileModal > div input,#profileModal > div textarea,#profileModal > div select{background:#1a1d2e;color:#e5e7eb;border-color:#444;}
+}
+</style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="container">
-            <div class="logo">FX分析ナビ</div>
-            <ul class="nav-links">
-                <li><a href="index.html" class="active">ホーム</a></li>
-                <li><a href="technical.html">テクニカル分析</a></li>
-                <li><a href="patterns.html">チャートパターン</a></li>
-                <li><a href="chart-gallery.html">パターン画像</a></li>
-                <li><a href="indicator-builder.html">インジケーター</a></li>
-                <li><a href="fundamental.html">ファンダメンタル分析</a></li>
-            </ul>
+<div class="container">
+
+  <div class="steps">
+    <div class="step"><div class="step-circle active" id="s1">1</div><div class="step-text">設定</div></div>
+    <div class="step"><div class="step-circle" id="s2">2</div><div class="step-text">情報入力</div></div>
+    <div class="step"><div class="step-circle" id="s3">3</div><div class="step-text">提案生成</div></div>
+    <div class="step"><div class="step-circle" id="s4">4</div><div class="step-text">評価・改善</div></div>
+  </div>
+
+  <!-- ページ0：ツール説明 -->
+  <div class="page show" id="page0">
+    <div class="card">
+      <div class="card-title">📝 提案文作成ツール</div>
+      <div class="card-desc">AI が企業への提案文を自動生成・改善</div>
+
+      <div style="margin-top:20px;font-size:0.9rem;line-height:1.8;color:var(--text);">
+        <div style="margin-bottom:20px;">
+          <div style="font-weight:700;color:var(--primary);margin-bottom:10px;">🌟 このツールでできること</div>
+          <div style="background:var(--bg);border-radius:8px;padding:12px;margin-bottom:8px;">
+            ✅ <strong>5本の提案文を自動生成</strong><br>
+            <span style="font-size:0.85rem;color:var(--muted);">業界分析、課題深掘り、ROI視点など、プロのアプローチで生成</span>
+          </div>
+          <div style="background:var(--bg);border-radius:8px;padding:12px;margin-bottom:8px;">
+            ✅ <strong>複数AIで自動評価</strong><br>
+            <span style="font-size:0.85rem;color:var(--muted);">Claude・Gemini・ChatGPT が3つの視点から提案文を検証</span>
+          </div>
+          <div style="background:var(--bg);border-radius:8px;padding:12px;margin-bottom:8px;">
+            ✅ <strong>柔軟な入力方法</strong><br>
+            <span style="font-size:0.85rem;color:var(--muted);">📸 画像から自動抽出 / ✏️ 直接入力（選択可能）</span>
+          </div>
+          <div style="background:var(--bg);border-radius:8px;padding:12px;">
+            ✅ <strong>何度でも改善可能</strong><br>
+            <span style="font-size:0.85rem;color:var(--muted);">評価結果から改善 → 自動再生成 → 納得するまでリメイク</span>
+          </div>
         </div>
-    </nav>
 
-    <header class="hero">
-        <div class="container">
-            <h1>FX市場の分析をマスターしよう</h1>
-            <p>テクニカル分析とファンダメンタル分析で、より良い取引判断を</p>
+        <div style="margin-bottom:20px;">
+          <div style="font-weight:700;color:var(--primary);margin-bottom:10px;">🔄 6ステップの流れ</div>
+          <div style="background:var(--bg);border-radius:8px;padding:12px;font-size:0.85rem;">
+            <div style="margin-bottom:8px;"><strong>1️⃣ APIキー設定</strong> - Claude / Gemini / ChatGPT のキー入力</div>
+            <div style="margin-bottom:8px;"><strong>2️⃣ 情報入力</strong> - 画像抽出 or 直接入力</div>
+            <div style="margin-bottom:8px;"><strong>3️⃣ ジャンル選択</strong> - 提案のジャンルを選択</div>
+            <div style="margin-bottom:8px;"><strong>4️⃣ 提案文確認</strong> - 5パターンから選択</div>
+            <div style="margin-bottom:8px;"><strong>5️⃣ 複数AI評価</strong> - Claude・Gemini・ChatGPT で評価</div>
+            <div><strong>6️⃣ 完成・提出</strong> - 企業に提出可能な形でコピー</div>
+          </div>
         </div>
-    </header>
 
-    <main class="container">
-        <section class="intro-section">
-            <h2>FX分析について</h2>
-            <p>外国為替市場での成功には、市場を深く理解することが必須です。当サイトでは、FX取引に必要な2つの主要な分析手法を詳しく解説します。</p>
-        </section>
-
-        <section class="cards-section">
-            <div class="card">
-                <div class="card-header technical">
-                    <h3>テクニカル分析</h3>
-                </div>
-                <div class="card-body">
-                    <p>価格変動パターンと技術的指標を使用して、市場のトレンドを予測します。</p>
-                    <ul class="features">
-                        <li>チャートパターン分析</li>
-                        <li>テクニカル指標（MA、RSI、MACD等）</li>
-                        <li>トレンド分析</li>
-                        <li>サポート・レジスタンス</li>
-                    </ul>
-                    <a href="technical.html" class="btn btn-primary">詳しく見る</a>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-header fundamental">
-                    <h3>ファンダメンタル分析</h3>
-                </div>
-                <div class="card-body">
-                    <p>経済指標と政治的要因から、通貨の本来の価値を分析します。</p>
-                    <ul class="features">
-                        <li>GDP・失業率などの経済指標</li>
-                        <li>金利政策と中央銀行の決定</li>
-                        <li>地政学的リスク</li>
-                        <li>商品価格との相関性</li>
-                    </ul>
-                    <a href="fundamental.html" class="btn btn-primary">詳しく見る</a>
-                </div>
-            </div>
-        </section>
-
-        <section class="info-section">
-            <h2>なぜ両方の分析が必要か</h2>
-            <div class="grid">
-                <div class="info-box">
-                    <h4>短期トレード向け</h4>
-                    <p>テクニカル分析は短期的な価格変動を捉えるのに最適です。</p>
-                </div>
-                <div class="info-box">
-                    <h4>中・長期展望向け</h4>
-                    <p>ファンダメンタル分析は通貨の長期的な方向性を示します。</p>
-                </div>
-                <div class="info-box">
-                    <h4>総合的な判断</h4>
-                    <p>両者を組み合わせることで、より正確な取引判断ができます。</p>
-                </div>
-                <div class="info-box">
-                    <h4>リスク管理</h4>
-                    <p>異なる視点から市場を分析することで、リスクを軽減できます。</p>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2026 FX分析ナビ. All rights reserved.</p>
-            <p class="disclaimer">このサイトは教育目的です。投資判断は自己責任で行ってください。</p>
+        <div style="margin-bottom:20px;background:#f0f4ff;border-radius:8px;padding:12px;border-left:4px solid var(--primary);">
+          <div style="font-weight:700;color:var(--primary);margin-bottom:8px;">🔐 セキュリティ</div>
+          <span style="font-size:0.85rem;">APIキーはブラウザ内のみで使用。サーバーに送信されません。</span>
         </div>
-    </footer>
+      </div>
 
-    <script src="script.js"></script>
+      <hr class="divider" style="margin-top:20px;">
+
+      <div style="font-size:0.85rem;font-weight:700;color:var(--primary);margin-top:16px;">🔑 APIキーを設定</div>
+
+      <div class="field" style="margin-top:12px;">
+        <label>Claude APIキー *</label>
+        <input type="password" id="apiKey" placeholder="sk-ant-...">
+        <div style="margin-top:8px;display:flex;align-items:center;">
+          <input type="checkbox" id="useClaude" checked disabled style="cursor:not-allowed;margin-right:8px;">
+          <span style="font-size:0.8rem;color:var(--muted);">必須（常に使用）</span>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:16px;">
+        <label>Gemini APIキー</label>
+        <input type="password" id="geminiKey" placeholder="AIzaSy...">
+        <div style="margin-top:8px;display:flex;align-items:center;">
+          <input type="checkbox" id="useGemini" style="margin-right:8px;">
+          <span style="font-size:0.8rem;color:var(--muted);">この評価を使用する</span>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:16px;">
+        <label>ChatGPT APIキー</label>
+        <input type="password" id="chatgptKey" placeholder="sk-proj-...">
+        <div style="margin-top:8px;display:flex;align-items:center;">
+          <input type="checkbox" id="useChatGPT" style="margin-right:8px;">
+          <span style="font-size:0.8rem;color:var(--muted);">この評価を使用する</span>
+        </div>
+      </div>
+
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:16px;background:var(--bg);padding:8px;border-radius:4px;">
+        💡 チェックを入れたAIのみ、ページ5 で評価が表示されます。APIキーを入力してからチェックしてください。
+      </div>
+      <p class="err" id="err0">※ Claude APIキーを入力してください</p>
+
+      <button class="btn btn-primary" id="btn0" style="margin-top:16px;">使い始める →</button>
+    </div>
+  </div>
+
+  <!-- ページ1：（削除）APIキーはページ0 に統合 -->
+  <div class="page" id="page1" style="display:none;">
+    <div class="card">
+      <div class="card-title">APIキーを設定</div>
+      <div class="card-desc">Claude APIキーを入力してください。<br>このページ内のみで使用します。</div>
+      <div class="field">
+        <label>Claude APIキー</label>
+        <input type="password" id="apiKey" placeholder="sk-ant-...">
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>Gemini APIキー（オプション）</label>
+        <input type="password" id="geminiKey" placeholder="AIzaSy...">
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>ChatGPT APIキー（オプション）</label>
+        <input type="password" id="chatgptKey" placeholder="sk-proj-...">
+      </div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:8px;background:var(--bg);padding:8px;border-radius:4px;">
+        💡 複数AI評価を使う場合のみ、使いたいAIのキーを入力してください。
+      </div>
+      <p class="err" id="err1">※ Claude APIキーを入力してください</p>
+      <button class="btn btn-primary" id="btn1" style="margin-bottom:8px;">次へ →</button>
+      <button class="btn btn-ghost" id="btnBackToHelp">← ツール説明に戻る</button>
+    </div>
+  </div>
+
+  <!-- ページ2：情報入力 -->
+  <div class="page" id="page2">
+    <div class="card">
+      <div class="card-title">情報を入力</div>
+      <div class="api-badge">🔑 <span>APIキー設定済み</span></div>
+
+      <div class="card-desc" style="margin-top:12px;">クライアント情報とあなたの情報を入力してください</div>
+
+      <!-- クライアント情報入力タブ （上に移動）-->
+      <div class="proposal-tabs" style="margin-bottom:16px;">
+        <button class="tab-btn active" data-tab="tab-image" onclick="switchInputTab('tab-image')">📸 画像から抽出</button>
+        <button class="tab-btn" data-tab="tab-manual" onclick="switchInputTab('tab-manual')">✏️ 直接入力</button>
+      </div>
+
+      <!-- タブ1：画像から抽出 -->
+      <div id="tab-image" class="input-tab-content" style="display:block;">
+        <div class="info-box">
+          <div class="info-box-title">💡 ヒント</div>
+          クライアント情報の画像（スクリーンショット、メール、ドキュメント等）をアップロードすると、Claude Visionが自動で抽出します
+        </div>
+
+        <div class="image-upload-section" id="uploadArea">
+          <div class="upload-icon">📸</div>
+          <div class="upload-text">クライアント情報の画像を選択またはドラッグ&ドロップ</div>
+          <div class="upload-hint">対応形式: JPG, PNG, WebP, GIF | 最大サイズ: 5MB</div>
+          <input type="file" id="imageInput" accept="image/*">
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" id="btnPaste" style="flex:1;min-width:120px;font-size:0.85rem;">📋 Ctrl+V でペースト</button>
+        </div>
+
+        <div class="image-preview" id="imagePreview">
+          <img id="previewImg" alt="プレビュー">
+          <div class="extraction-controls">
+            <button class="btn btn-secondary" id="btnExtract">🤖 情報を抽出</button>
+            <button class="btn btn-ghost" id="btnClearImage">✕ 削除</button>
+          </div>
+        </div>
+
+        <div class="extraction-result" id="extractionResult">
+          <div style="font-size:0.8rem;font-weight:700;color:var(--success);margin-bottom:8px;">✓ 抽出完了</div>
+          <div id="extractionMessage" style="font-size:0.8rem;color:var(--muted);"></div>
+        </div>
+
+        <div class="loading" id="extractionLoading">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <span>画像を解析中...</span>
+        </div>
+      </div>
+
+      <!-- タブ2：直接入力 -->
+      <div id="tab-manual" class="input-tab-content" style="display:none;background:var(--bg);border-radius:8px;padding:14px;border-left:4px solid var(--primary);">
+        <div style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;">下記に情報を入力してください</div>
+      </div>
+
+      <div style="font-size:0.85rem;font-weight:700;color:var(--primary);margin-top:16px;">📋 クライアント情報</div>
+
+      <div class="field">
+        <label>事業内容・業種 *</label>
+        <textarea id="clientBusiness" rows="2" placeholder="例：SaaS型マーケティングツール企業。中小企業向けにメール配信の自動化ツールを提供"></textarea>
+      </div>
+
+      <div class="field">
+        <label>求めている成果・要件 *</label>
+        <textarea id="clientRequirement" rows="3" placeholder="例：新機能開発、ランディングページ作成、営業資料作成、システム改善 など具体的に"></textarea>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>予算</label>
+          <input type="text" id="clientBudget" placeholder="例：50万円～100万円">
+        </div>
+        <div class="field">
+          <label>期間</label>
+          <input type="text" id="clientPeriod" placeholder="例：3ヶ月、即日から など">
+        </div>
+      </div>
+
+      <div style="font-size:0.85rem;font-weight:700;color:var(--primary);margin-top:16px;">👤 あなたの情報</div>
+
+      <div class="experience-level-section">
+        <div class="experience-level-title">📊 経験レベル（複数選択可）</div>
+        <div class="experience-level-options">
+          <div class="experience-level-option">
+            <input type="checkbox" id="expLevel0" value="未経験" class="experience-checkbox">
+            <label for="expLevel0">
+              <span class="experience-level-icon">📚</span>
+              <span>未経験</span>
+            </label>
+          </div>
+          <div class="experience-level-option">
+            <input type="checkbox" id="expLevel1" value="初心者" class="experience-checkbox">
+            <label for="expLevel1">
+              <span class="experience-level-icon">🎓</span>
+              <span>初心者</span>
+            </label>
+          </div>
+          <div class="experience-level-option">
+            <input type="checkbox" id="expLevel2" value="経験あり" class="experience-checkbox">
+            <label for="expLevel2">
+              <span class="experience-level-icon">⭐</span>
+              <span>経験あり</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>経験・得意分野 *</label>
+        <textarea id="myExperience" rows="3" placeholder="例：営業支援ツール開発5年、React・Node.js経験、SaaS企業での勤務経験あり"></textarea>
+      </div>
+
+      <div class="field">
+        <label>実績・成果事例</label>
+        <textarea id="myAchievements" rows="2" placeholder="例：月間100万ユーザーのサービス開発、受注額1000万円の大型案件経験"></textarea>
+      </div>
+
+      <div class="field">
+        <label>得意なアプローチ</label>
+        <textarea id="myApproach" rows="2" placeholder="例：迅速な実装、ユーザーヒアリングを重視、既存システムの効率化提案 など"></textarea>
+      </div>
+
+      <div style="font-size:0.85rem;font-weight:700;color:var(--primary);margin-top:16px;">🎯 提案のジャンル（オプション）</div>
+
+      <div class="field">
+        <label>ジャンル選択</label>
+        <select id="genreSelect" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:0.88rem;padding:10px 12px;transition:border-color 0.2s;width:100%;">
+          <option value="">--- ジャンルを選択 ---</option>
+          <option value="blog">ブログ・記事執筆</option>
+          <option value="youtube">YouTube動画（台本）</option>
+          <option value="sns">SNS投稿</option>
+          <option value="website">Webサイト制作</option>
+          <option value="system">システム開発</option>
+          <option value="marketing">マーケティング企画</option>
+          <option value="design">グラフィックデザイン</option>
+          <option value="consulting">コンサルティング</option>
+        </select>
+      </div>
+
+      <!-- ジャンル別詳細フィールド -->
+      <div id="genreDetailsContainer" style="display:none;margin-top:16px;padding:16px;background:var(--bg);border-radius:8px;border-left:4px solid var(--primary);">
+        <div id="genreDetailsFields"></div>
+      </div>
+
+      <hr class="divider" style="margin-top:20px;">
+
+      <div style="font-size:0.85rem;font-weight:700;color:var(--primary);margin-top:16px;">💼 プロフィール選択（オプション）</div>
+
+      <!-- プロフィール選択タブ -->
+      <div class="proposal-tabs" id="profileTabs" style="margin-bottom:16px;">
+        <button class="tab-btn active" data-tab="tab-existing" onclick="switchProfileTab('tab-existing')">📋 保存済み</button>
+        <button class="tab-btn" data-tab="tab-create" onclick="switchProfileTab('tab-create')">➕ 新規作成</button>
+        <button class="tab-btn" data-tab="tab-manual" onclick="switchProfileTab('tab-manual')">✏️ 手動入力</button>
+      </div>
+
+      <!-- 保存済みプロフィール -->
+      <div id="tab-existing" class="profile-tab-content" style="display:block;">
+        <div class="field" style="margin-bottom:12px;">
+          <label>保存済みプロフィール</label>
+          <select id="profileSelect" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:0.88rem;padding:10px 12px;transition:border-color 0.2s;width:100%;">
+            <option value="">--- プロフィールを選択 ---</option>
+          </select>
+        </div>
+        <div id="profileActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
+      </div>
+
+      <!-- 新規作成プロフィール -->
+      <div id="tab-create" class="profile-tab-content" style="display:none;background:var(--bg);border-radius:8px;padding:14px;border-left:4px solid var(--primary);">
+        <div class="field" style="margin-bottom:12px;">
+          <label>プロフィール名 *</label>
+          <input type="text" id="newProfileName" placeholder="例：Web開発者、ライター など" style="width:100%;">
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label>経験・得意分野 *</label>
+          <textarea id="newProfileExperience" rows="2" placeholder="例：営業支援ツール開発5年、React・Node.js経験 など" style="width:100%;"></textarea>
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label>実績・成果事例</label>
+          <textarea id="newProfileAchievements" rows="2" placeholder="例：月間100万ユーザーのサービス開発 など" style="width:100%;"></textarea>
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label>得意なアプローチ</label>
+          <textarea id="newProfileApproach" rows="2" placeholder="例：迅速な実装、ユーザーヒアリングを重視 など" style="width:100%;"></textarea>
+        </div>
+
+        <button class="btn btn-secondary" id="btnCreateProfile" style="width:100%;margin-top:8px;">💾 プロフィールを保存</button>
+      </div>
+
+      <!-- 手動入力（プロフィール選択なし） -->
+      <div id="tab-manual" class="profile-tab-content" style="display:none;">
+        <div style="background:#f0f9ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px;font-size:0.8rem;color:var(--primary);margin-bottom:12px;">
+          💡 プロフィール機能を使わずに、上記フィールドの「あなたの情報」に直接入力してください
+        </div>
+      </div>
+
+      <p class="err" id="err2">※ 必須項目を入力してください</p>
+      <button class="btn btn-primary" id="btn2">次へ →</button>
+      <hr class="divider">
+      <button class="btn btn-ghost" id="btn2back">← 戻る</button>
+    </div>
+  </div>
+
+  <!-- ページ3：提案生成 -->
+  <div class="page" id="page3">
+    <div class="card">
+      <div class="card-title">提案文を生成中</div>
+      <div class="loading" id="loading">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <span>5本の提案文を生成しています...</span>
+      </div>
+      <p class="err" id="err3"></p>
+      <button class="btn btn-primary" id="btn3" style="display:none;">生成する</button>
+      <button class="btn btn-ghost" id="btn3back" style="display:none;">← 戻る</button>
+    </div>
+  </div>
+
+  <!-- ページ4：評価・改善 -->
+  <div class="page" id="page4">
+    <div class="card">
+      <div class="card-title">提案文を確認・改善</div>
+
+      <div class="proposal-tabs" id="proposalTabs"></div>
+
+      <div id="proposalContent"></div>
+
+      <div class="eval-section" id="evalSection" style="display:none;">
+        <div class="eval-title">📊 別のAIで添削</div>
+        <button class="btn btn-secondary" id="btnCopyTemplate" style="margin-bottom:12px;">📋 添削テンプレートをコピー</button>
+        <div class="eval-title">添削結果を貼り付け</div>
+        <textarea class="eval-textarea" id="evalInput" placeholder="別のAI（ChatGPT等）から添削結果をコピペしてください"></textarea>
+        <button class="btn btn-secondary" id="btnImprove" style="margin-top:8px;">💡 添削を反映して改善</button>
+      </div>
+
+      <hr class="divider">
+      <button class="btn btn-primary" id="btnCopy" style="margin-top:12px;">📋 完成版をコピー</button>
+      <p id="copyStatus" style="font-size:0.75rem;color:var(--success);text-align:center;display:none;margin-top:8px;">✓ コピーしました</p>
+
+      <button class="btn btn-secondary" id="btnToEval" style="margin-top:8px;">📊 評価・改善へ</button>
+
+      <hr class="divider">
+      <button class="btn btn-ghost" id="btn4back">← 戻る</button>
+    </div>
+  </div>
+
+  <div class="page" id="page5">
+    <div class="card">
+      <div class="card-title">📊 評価・改善</div>
+      <div class="card-desc">提案文を複数のAIで評価し、改善ポイントを確認します。<br>改善案をコピーして手動で修正するか、AIに自動改善させることができます。</div>
+
+      <!-- 提案文表示 -->
+      <div style="background:var(--bg);border-radius:8px;padding:16px;margin-bottom:16px;">
+        <div style="font-size:0.85rem;font-weight:700;color:var(--primary);margin-bottom:10px;">提案文</div>
+        <div id="page5ProposalText" style="font-size:0.82rem;line-height:1.8;color:var(--text);white-space:pre-wrap;max-height:200px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- AI評価結果 -->
+      <div id="page5Evaluations" style="margin-bottom:16px;">
+        <!-- Claude評価 -->
+        <div style="background:var(--bg);border-radius:8px;padding:14px;margin-bottom:12px;">
+          <div style="font-size:0.8rem;font-weight:700;color:#2563eb;margin-bottom:8px;">🤖 Claude の評価</div>
+          <div id="page5ClaudeEval" style="font-size:0.78rem;color:var(--text);line-height:1.6;"></div>
+        </div>
+
+        <!-- Gemini評価 -->
+        <div style="background:var(--bg);border-radius:8px;padding:14px;margin-bottom:12px;">
+          <div style="font-size:0.8rem;font-weight:700;color:#34a853;margin-bottom:8px;">🌐 Gemini の評価</div>
+          <div id="page5GeminiEval" style="font-size:0.78rem;color:var(--text);line-height:1.6;"></div>
+        </div>
+
+        <!-- ChatGPT評価 -->
+        <div style="background:var(--bg);border-radius:8px;padding:14px;">
+          <div style="font-size:0.8rem;font-weight:700;color:#10a37f;margin-bottom:8px;">💬 ChatGPT の評価</div>
+          <div id="page5ChatGPTEval" style="font-size:0.78rem;color:var(--text);line-height:1.6;"></div>
+        </div>
+      </div>
+
+      <!-- アクションボタン -->
+      <button class="btn btn-secondary" id="btnCopyImprovements" style="margin-bottom:8px;">📋 改善ポイントをコピー</button>
+      <button class="btn btn-primary" id="btnAutoRegenerate" style="margin-bottom:8px;">✨ 自動再生成</button>
+      <button class="btn btn-ghost" id="btn5back">← 戻る</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var apiKey='',geminiKey='',chatgptKey='',clientBusiness='',clientRequirement='',clientBudget='',clientPeriod='';
+var myExperience='',myAchievements='',myApproach='';
+var selectedGenre='',genreDetails={};
+var proposals=[],currentProposal=0;
+var selectedImage=null;
+var profiles=[],currentEditingProfileId=null;
+var experienceLevels=[];
+
+// ジャンル定義
+var genreConfig={
+  'blog':{name:'ブログ・記事執筆',fields:[
+    {id:'blogTarget',label:'対象読者',placeholder:'例：マーケティング担当者、中小企業経営者 など'},
+    {id:'blogPurpose',label:'記事の目的',placeholder:'例：情報提供、SEO対策、リード獲得 など'}
+  ]},
+  'youtube':{name:'YouTube動画（台本）',fields:[
+    {id:'videoLength',label:'動画の長さ',placeholder:'例：3分、10分、20分 など'},
+    {id:'videoAudience',label:'ターゲット視聴者層',placeholder:'例：初心者向け、プロ向け、全般層 など'},
+    {id:'videoStyle',label:'動画のスタイル',placeholder:'例：教育的、エンタメ性重視、混合型 など'}
+  ]},
+  'sns':{name:'SNS投稿',fields:[
+    {id:'snsPlatform',label:'投稿プラットフォーム',placeholder:'例：Twitter、Instagram、LinkedIn など'},
+    {id:'snsFrequency',label:'投稿頻度',placeholder:'例：毎日、週2回、週1回 など'}
+  ]},
+  'website':{name:'Webサイト制作',fields:[
+    {id:'sitePurpose',label:'サイトの目的',placeholder:'例：企業サイト、ECサイト、ポートフォリオ など'},
+    {id:'siteFeatures',label:'主要機能',placeholder:'例：EC機能、会員管理、ブログシステム など'}
+  ]},
+  'system':{name:'システム開発',fields:[
+    {id:'techStack',label:'技術スタック',placeholder:'例：React、Node.js、AWS、PostgreSQL など'},
+    {id:'scalability',label:'スケーラビリティ要件',placeholder:'例：1000ユーザー想定、高負荷対応 など'}
+  ]},
+  'marketing':{name:'マーケティング企画',fields:[
+    {id:'campaignPeriod',label:'施策期間',placeholder:'例：3ヶ月、半年、1年 など'},
+    {id:'targetKPI',label:'目標KPI',placeholder:'例：売上3倍、認知度50%向上 など'}
+  ]},
+  'design':{name:'グラフィックデザイン',fields:[
+    {id:'designStyle',label:'デザインのスタイル',placeholder:'例：モダン、和風、ミニマル、ポップ など'},
+    {id:'designUse',label:'用途',placeholder:'例：名刺、パンフレット、SNSバナー、ロゴ など'}
+  ]},
+  'consulting':{name:'コンサルティング',fields:[
+    {id:'consultingField',label:'コンサルティング分野',placeholder:'例：経営戦略、マーケティング、組織開発 など'},
+    {id:'expectedResult',label:'期待される成果',placeholder:'例：売上向上、組織効率化、戦略立案 など'}
+  ]}
+};
+
+// ===== タブ切り替え =====
+function switchInputTab(tabName){
+  var tabs=document.querySelectorAll('.input-tab-content');
+  tabs.forEach(function(tab){tab.style.display='none';});
+  document.getElementById(tabName).style.display='block';
+
+  var btns=document.querySelectorAll('[data-tab]');
+  btns.forEach(function(btn){btn.classList.remove('active');});
+  document.querySelector('[data-tab="'+tabName+'"]').classList.add('active');
+}
+
+// ===== プロフィール管理機能 =====
+function loadProfiles(){
+  var saved=localStorage.getItem('profiles');
+  if(saved){
+    try{
+      profiles=JSON.parse(saved);
+    }catch(e){
+      profiles=[];
+    }
+  }
+  updateProfileSelect();
+  updateProfileActions();
+}
+
+function saveProfiles(){
+  localStorage.setItem('profiles',JSON.stringify(profiles));
+  updateProfileSelect();
+  updateProfileActions();
+}
+
+function updateProfileSelect(){
+  var select=document.getElementById('profileSelect');
+  var currentVal=select.value;
+  select.innerHTML='<option value="">--- プロフィールを選択 ---</option>';
+  profiles.forEach(function(p,i){
+    var opt=document.createElement('option');
+    opt.value=i;
+    opt.textContent=p.name;
+    select.appendChild(opt);
+  });
+  select.value=currentVal;
+}
+
+function updateProfileActions(){
+  var container=document.getElementById('profileActions');
+  if(profiles.length===0){
+    container.innerHTML='';
+    return;
+  }
+
+  var select=document.getElementById('profileSelect');
+  var idx=select.value;
+  if(idx===''){
+    container.innerHTML='';
+    return;
+  }
+
+  var html='<button class="btn btn-ghost" onclick="editSelectedProfile()" style="flex:1;min-width:100px;padding:10px;font-size:0.85rem;">✏️ 編集</button>'
+    +'<button class="btn btn-ghost" onclick="deleteSelectedProfile()" style="flex:1;min-width:100px;padding:10px;font-size:0.85rem;color:var(--warning);">🗑️ 削除</button>';
+  container.innerHTML=html;
+}
+
+function editSelectedProfile(){
+  var select=document.getElementById('profileSelect');
+  var idx=select.value;
+  if(idx===''){
+    alert('プロフィールを選択してください');
+    return;
+  }
+
+  var p=profiles[idx];
+  document.getElementById('newProfileName').value=p.name;
+  document.getElementById('newProfileExperience').value=p.experience;
+  document.getElementById('newProfileAchievements').value=p.achievements;
+  document.getElementById('newProfileApproach').value=p.approach;
+  currentEditingProfileId=idx;
+  switchProfileTab('tab-create');
+  document.getElementById('btnCreateProfile').textContent='💾 プロフィールを更新';
+}
+
+function deleteSelectedProfile(){
+  var select=document.getElementById('profileSelect');
+  var idx=select.value;
+  if(idx===''){
+    alert('プロフィールを選択してください');
+    return;
+  }
+
+  if(!confirm('このプロフィールを削除してもよろしいですか？')){return;}
+  profiles.splice(idx,1);
+  saveProfiles();
+  select.value='';
+  updateProfileActions();
+  alert('プロフィールを削除しました');
+}
+
+function switchProfileTab(tabName){
+  var tabs=document.querySelectorAll('.profile-tab-content');
+  tabs.forEach(function(t){t.style.display='none';});
+  document.getElementById(tabName).style.display='block';
+
+  var buttons=document.querySelectorAll('#profileTabs .tab-btn');
+  buttons.forEach(function(b){
+    if(b.getAttribute('data-tab')===tabName){
+      b.classList.add('active');
+    }else{
+      b.classList.remove('active');
+    }
+  });
+
+  if(tabName==='tab-create'){
+    if(currentEditingProfileId===null){
+      document.getElementById('newProfileName').value='';
+      document.getElementById('newProfileExperience').value='';
+      document.getElementById('newProfileAchievements').value='';
+      document.getElementById('newProfileApproach').value='';
+      document.getElementById('btnCreateProfile').textContent='💾 プロフィールを保存';
+    }
+  }
+}
+
+// プロフィール選択時の処理
+document.getElementById('profileSelect').onchange=function(){
+  var idx=this.value;
+  updateProfileActions();
+  if(idx===''){
+    return;
+  }
+  var p=profiles[idx];
+  document.getElementById('myExperience').value=p.experience;
+  document.getElementById('myAchievements').value=p.achievements;
+  document.getElementById('myApproach').value=p.approach;
+};
+
+// 新規プロフィール作成・編集の保存
+document.getElementById('btnCreateProfile').onclick=function(){
+  var name=document.getElementById('newProfileName').value.trim();
+  var exp=document.getElementById('newProfileExperience').value.trim();
+  if(!name||!exp){
+    alert('プロフィール名と経験・得意分野は必須です');
+    return;
+  }
+
+  var profile={
+    name:name,
+    experience:exp,
+    achievements:document.getElementById('newProfileAchievements').value.trim(),
+    approach:document.getElementById('newProfileApproach').value.trim()
+  };
+
+  if(currentEditingProfileId!==null){
+    profiles[currentEditingProfileId]=profile;
+    currentEditingProfileId=null;
+  }else{
+    profiles.push(profile);
+  }
+
+  saveProfiles();
+  switchProfileTab('tab-existing');
+  alert('プロフィールを保存しました');
+};
+
+// ===== ジャンル選択処理 =====
+function setupGenreSelect(){
+  var genreSelect=document.getElementById('genreSelect');
+  genreSelect.onchange=function(){
+    var selected=this.value;
+    if(!selected){
+      document.getElementById('genreDetailsContainer').style.display='none';
+      selectedGenre='';
+      genreDetails={};
+      return;
+    }
+    selectedGenre=selected;
+    renderGenreFields(selected);
+  };
+}
+
+function renderGenreFields(genre){
+  var config=genreConfig[genre];
+  if(!config)return;
+
+  var container=document.getElementById('genreDetailsFields');
+  container.innerHTML='';
+
+  config.fields.forEach(function(field){
+    var div=document.createElement('div');
+    div.className='field';
+    div.style.marginBottom='12px';
+    div.innerHTML='<label>'+field.label+'</label>'
+      +'<input type="text" class="genre-field" data-id="'+field.id+'" placeholder="'+field.placeholder+'" style="background:var(--white);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:\'Noto Sans JP\',sans-serif;font-size:0.88rem;padding:10px 12px;width:100%;">';
+    container.appendChild(div);
+
+    var input=div.querySelector('input');
+    input.onchange=function(){
+      genreDetails[field.id]=this.value;
+    };
+  });
+
+  document.getElementById('genreDetailsContainer').style.display='block';
+}
+
+// ===== 画像アップロード処理 =====
+function setupImageUpload(){
+  var uploadArea=document.getElementById('uploadArea');
+  var fileInput=document.getElementById('imageInput');
+
+  uploadArea.onclick=function(){fileInput.click();};
+
+  fileInput.onchange=function(){
+    if(fileInput.files.length>0){
+      handleImageSelect(fileInput.files[0]);
+    }
+  };
+
+  // ドラッグ&ドロップ
+  uploadArea.ondragover=function(e){
+    e.preventDefault();
+    uploadArea.classList.add('drag-over');
+  };
+
+  uploadArea.ondragleave=function(){
+    uploadArea.classList.remove('drag-over');
+  };
+
+  uploadArea.ondrop=function(e){
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    if(e.dataTransfer.files.length>0){
+      handleImageSelect(e.dataTransfer.files[0]);
+    }
+  };
+
+  document.getElementById('btnExtract').onclick=extractFromImage;
+  document.getElementById('btnClearImage').onclick=clearImage;
+  document.getElementById('btnPaste').onclick=pasteFromClipboard;
+
+  document.addEventListener('paste',function(e){
+    var uploadArea=document.getElementById('uploadArea');
+    if(uploadArea.offsetParent!==null){
+      e.preventDefault();
+      pasteFromClipboard();
+    }
+  });
+}
+
+async function pasteFromClipboard(){
+  try{
+    var items=await navigator.clipboard.read();
+    var imageItem=items.find(item=>item.types.some(t=>t.startsWith('image/')));
+
+    if(!imageItem){
+      alert('クリップボードに画像がありません');
+      return;
+    }
+
+    var imageType=imageItem.types.find(t=>t.startsWith('image/'));
+    var blob=await imageItem.getType(imageType);
+
+    var file=new File([blob],'clipboard-image.png',{type:imageType});
+    handleImageSelect(file);
+  }catch(err){
+    console.error('クリップボード読み込みエラー:',err);
+    alert('クリップボードからの画像読み込みに失敗しました。ファイル選択またはドラッグ&ドロップをお試しください。');
+  }
+}
+
+function handleImageSelect(file){
+  if(!file.type.startsWith('image/')){
+    alert('画像ファイルを選択してください');
+    return;
+  }
+  if(file.size>5*1024*1024){
+    alert('ファイルサイズが大きすぎます（5MB以下）');
+    return;
+  }
+
+  var reader=new FileReader();
+  reader.onload=function(e){
+    selectedImage={
+      data:e.target.result,
+      name:file.name,
+      type:file.type
+    };
+    showImagePreview();
+  };
+  reader.readAsDataURL(file);
+}
+
+function showImagePreview(){
+  document.getElementById('uploadArea').classList.add('has-image');
+  document.getElementById('previewImg').src=selectedImage.data;
+  document.getElementById('imagePreview').style.display='block';
+  document.getElementById('extractionResult').classList.remove('show','error');
+}
+
+function clearImage(){
+  selectedImage=null;
+  document.getElementById('imageInput').value='';
+  document.getElementById('uploadArea').classList.remove('has-image');
+  document.getElementById('imagePreview').style.display='none';
+  document.getElementById('extractionResult').classList.remove('show','error');
+}
+
+function resizeImage(base64Data, mediaType, maxWidth=4000, maxHeight=4000){
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.onload=function(){
+      var width=img.width;
+      var height=img.height;
+
+      // リサイズが必要かチェック
+      if(width<=maxWidth && height<=maxHeight){
+        resolve(base64Data);
+        return;
+      }
+
+      // アスペクト比を保持してリサイズ
+      var ratio=Math.min(maxWidth/width, maxHeight/height);
+      var newWidth=Math.floor(width*ratio);
+      var newHeight=Math.floor(height*ratio);
+
+      var canvas=document.createElement('canvas');
+      canvas.width=newWidth;
+      canvas.height=newHeight;
+      var ctx=canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, newWidth, newHeight);
+
+      resolve(canvas.toDataURL(mediaType, 0.85).split(',')[1]);
+    };
+    img.src='data:'+mediaType+';base64,'+base64Data;
+  });
+}
+
+async function extractFromImage(){
+  if(!selectedImage){
+    alert('画像を選択してください');
+    return;
+  }
+
+  document.getElementById('extractionLoading').classList.add('show');
+  document.getElementById('btnExtract').disabled=true;
+
+  try{
+    var base64=selectedImage.data.split(',')[1];
+    var mediaType=selectedImage.type||'image/jpeg';
+
+    // 画像をリサイズ（大きすぎる場合）
+    base64=await resizeImage(base64, mediaType);
+
+    var prompt='以下の画像を分析して、クライアント情報をJSON形式で日本語で抽出してください。存在しない情報は「記載なし」と記入してください。\n\n【重要】以下の4項目は必ず探してください：\n\n1. 事業内容・業種（複数行可、詳細に）\n   - 会社の事業内容、サービス内容、業種など\n\n2. 求めている成果・要件（複数行可、具体的に）\n   - 仕事内容、実装内容、納品物、応募条件など\n\n3. 予算（【最重要】必ず探す）\n   - 「予算」「金額」「単価」「報酬」「金額」に続く金額\n   - 例：「50万円～100万円」「時給1000円」「文字単価1.5円」\n   - 見つからなくても「記載なし」と記入\n\n4. 期間（【最重要】必ず探す）\n   - 「期間」「納期」「契約期間」「期限」に続く期間\n   - 例：「3ヶ月」「即日から」「2週間以内」\n   - 見つからなくても「記載なし」と記入\n\nJSON形式で以下のように返してください（マークダウンなし）:\n{\n  "business": "事業内容",\n  "requirement": "求めている成果・要件",\n  "budget": "予算",\n  "period": "期間"\n}';
+
+    var res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-opus-5-5',
+        max_tokens:1000,
+        messages:[{
+          role:'user',
+          content:[
+            {
+              type:'image',
+              source:{
+                type:'base64',
+                media_type:mediaType,
+                data:base64
+              }
+            },
+            {
+              type:'text',
+              text:prompt
+            }
+          ]
+        }]
+      })
+    });
+
+    var data=await res.json();
+    console.log('=== APIレスポンス ===');
+    console.log(data);
+    console.log('=== content 配列の詳細 ===');
+    console.log('content.length:', data.content?.length);
+    if(data.content){
+      data.content.forEach(function(c, i){
+        console.log('content['+i+']:', c.type, c.text ? c.text.substring(0, 100) : '(text なし)');
+      });
+    }
+
+    if(data.error){
+      throw new Error(data.error.message||'APIエラー');
+    }
+
+    if(!data.content || !data.content[0]){
+      throw new Error('APIレスポンスが不正です：content が空です');
+    }
+
+    var extractedText='';
+    for(var i=0; i<data.content.length; i++){
+      if(data.content[i].type==='text' && data.content[i].text){
+        extractedText=data.content[i].text;
+        break;
+      }
+    }
+    console.log('=== 抽出されたテキスト ===');
+    console.log(extractedText);
+    parseAndFillExtractedData(extractedText);
+
+    document.getElementById('extractionLoading').classList.remove('show');
+    document.getElementById('btnExtract').disabled=false;
+
+    var result=document.getElementById('extractionResult');
+    result.classList.add('show');
+    result.classList.remove('error');
+    document.getElementById('extractionMessage').textContent='✓ クライアント情報を抽出して自動入力しました';
+
+  }catch(err){
+    document.getElementById('extractionLoading').classList.remove('show');
+    document.getElementById('btnExtract').disabled=false;
+
+    var result=document.getElementById('extractionResult');
+    result.classList.add('show','error');
+    result.style.borderLeftColor='var(--warning)';
+    document.getElementById('extractionMessage').textContent='✕ エラー：'+(err.message||'もう一度お試しください');
+  }
+}
+
+function parseAndFillExtractedData(text){
+  console.log('=== 抽出テキスト ===');
+  console.log(text);
+
+  var data={};
+
+  try{
+    // JSON形式で抽出されたテキストをパース
+    var clean=text.replace(/```json|```/g,'').trim();
+    var json=JSON.parse(clean);
+    data=json;
+    console.log('✓ JSON形式でパース成功:', data);
+  }catch(e){
+    console.log('❌ JSONパース失敗:', e.message);
+    console.log('JSONフィールドの抽出に切り替え...');
+
+    // 不完全なJSON からフィールドを正規表現で抽出
+    var businessMatch=text.match(/"business"\s*:\s*"([^"]*(?:\\.[^"]*)*)"/s)||text.match(/business["\s:]*([^,}\n]+)/i);
+    var requirementMatch=text.match(/"requirement"\s*:\s*"([^"]*(?:\\.[^"]*)*)"/s)||text.match(/requirement["\s:]*([^,}\n]+)/i);
+
+    // 予算抽出：複数パターンに対応
+    var budgetMatch=text.match(/"budget"\s*:\s*"([^"]*(?:\\.[^"]*)*)"/s)
+      ||text.match(/【?予算】?\s*[:：]\s*([^\n}]+?)(?:\n|,|｝|$)/i)
+      ||text.match(/budget["\s:]*([^,}\n]+)/i)
+      ||text.match(/([0-9,０-９，]+(?:円|￥|\$|ドル)[^,\n}]*)/);
+
+    // 期間抽出：複数パターンに対応
+    var periodMatch=text.match(/"period"\s*:\s*"([^"]*(?:\\.[^"]*)*)"/s)
+      ||text.match(/【?期間】?\s*[:：]\s*([^\n}]+?)(?:\n|,|｝|$)/i)
+      ||text.match(/period["\s:]*([^,}\n]+)/i)
+      ||text.match(/((?:[0-9,０-９，]+)?(?:ヶ?月|週間?|日|年)[^,\n}]*)/i);
+
+    if(businessMatch){
+      data.business=businessMatch[1].replace(/\\n/g,'\n').trim();
+      console.log('✓ business 抽出:', data.business.substring(0,50));
+    }
+    if(requirementMatch){
+      data.requirement=requirementMatch[1].replace(/\\n/g,'\n').trim();
+      console.log('✓ requirement 抽出:', data.requirement.substring(0,50));
+    }
+    if(budgetMatch){
+      data.budget=budgetMatch[1].replace(/\\n/g,'\n').trim();
+      console.log('✓ 予算 抽出:', data.budget);
+    }else{
+      data.budget='記載なし';
+      console.log('⚠ 予算は見つかりませんでした（JSON にも記載がない可能性）');
+    }
+
+    if(periodMatch){
+      data.period=periodMatch[1].replace(/\\n/g,'\n').trim();
+      console.log('✓ 期間 抽出:', data.period);
+    }else{
+      data.period='記載なし';
+      console.log('⚠ 期間は見つかりませんでした（JSON にも記載がない可能性）');
+    }
+
+    console.log('✓ 抽出完了: business='+ !!data.business +', requirement='+ !!data.requirement +', budget='+ !!data.budget +', period='+ !!data.period);
+  }
+
+  console.log('=== フォーム入力開始 ===');
+  if(data.business && data.business!=='記載なし'){
+    document.getElementById('clientBusiness').value=data.business;
+    console.log('✓ 事業内容を入力:', data.business);
+  }
+  if(data.requirement && data.requirement!=='記載なし'){
+    document.getElementById('clientRequirement').value=data.requirement;
+    console.log('✓ 要件を入力:', data.requirement);
+  }
+  if(data.budget && data.budget!=='記載なし'){
+    document.getElementById('clientBudget').value=data.budget;
+    console.log('✓ 予算を入力:', data.budget);
+  }
+  if(data.period && data.period!=='記載なし'){
+    document.getElementById('clientPeriod').value=data.period;
+    console.log('✓ 期間を入力:', data.period);
+  }
+
+  // ジャンルの自動判定
+  autoDetectGenre(data);
+}
+
+function autoDetectGenre(data){
+  // 合わせたテキストで判定
+  var text=(data.business||'')+(data.requirement||'');
+  text=text.toLowerCase();
+
+  // ジャンル判定キーワード
+  var genreKeywords={
+    'blog':['ブログ','記事','執筆','コンテンツ','SEO','ライティング'],
+    'youtube':['youtube','動画','台本','スクリプト','映像','撮影'],
+    'sns':['sns','twitter','インスタグラム','instagram','line','facebook','sns投稿','ツイート'],
+    'website':['web','ウェブサイト','サイト','ホームページ','hp','ランディングページ','lp'],
+    'system':['システム','開発','アプリ','アプリケーション','ソフトウェア','プログラム'],
+    'marketing':['マーケティング','施策','広告','キャンペーン','販促','プロモーション'],
+    'design':['デザイン','画像','ロゴ','バナー','グラフィック','ui','ux'],
+    'consulting':['コンサル','相談','指導','コンサルティング','アドバイス','戦略']
+  };
+
+  var genreScores={};
+  for(var genre in genreKeywords){
+    genreScores[genre]=0;
+    genreKeywords[genre].forEach(function(keyword){
+      if(text.includes(keyword)){
+        genreScores[genre]++;
+      }
+    });
+  }
+
+  // スコアが最も高いジャンルを選択
+  var maxScore=0;
+  var detectedGenre='';
+  for(var genre in genreScores){
+    if(genreScores[genre]>maxScore){
+      maxScore=genreScores[genre];
+      detectedGenre=genre;
+    }
+  }
+
+  // ジャンルを自動設定
+  if(detectedGenre){
+    var genreSelect=document.getElementById('genreSelect');
+    genreSelect.value=detectedGenre;
+
+    // イベントを発火させてジャンル詳細フィールドを表示
+    var event=new Event('change');
+    genreSelect.dispatchEvent(event);
+
+    console.log('自動検出されたジャンル:'+detectedGenre+'(スコア:'+maxScore+')');
+  }
+}
+
+// ===== ステップ・ナビゲーション =====
+function setStep(n){
+  for(var i=1;i<=4;i++){
+    var c=document.getElementById('s'+i);
+    if(i<n)c.className='step-circle done';
+    else if(i===n)c.className='step-circle active';
+    else c.className='step-circle';
+  }
+}
+
+function goTo(n){
+  for(var i=1;i<=4;i++){
+    document.getElementById('page'+i).className='page'+(i===n?' show':'');
+  }
+  setStep(n);
+  window.scrollTo(0,0);
+}
+
+document.getElementById('btn0').onclick=function(){
+  var key=document.getElementById('apiKey').value.trim();
+  if(!key){document.getElementById('err0').style.display='block';return;}
+  apiKey=key;
+
+  var gkey=document.getElementById('geminiKey').value.trim();
+  if(gkey){
+    geminiKey=gkey;
+    localStorage.setItem('geminiKey',geminiKey);
+  }
+
+  var ckey=document.getElementById('chatgptKey').value.trim();
+  if(ckey){
+    chatgptKey=ckey;
+    localStorage.setItem('chatgptKey',chatgptKey);
+  }
+
+  localStorage.setItem('apiKey',apiKey);
+  document.getElementById('err0').style.display='none';
+  goTo(2);
+};
+
+document.getElementById('btnBackToHelp').onclick=function(){
+  goTo(0);
+};
+
+document.getElementById('btn1').onclick=function(){
+  var key=document.getElementById('apiKey').value.trim();
+  if(!key){document.getElementById('err1').style.display='block';return;}
+  apiKey=key;
+
+  var gkey=document.getElementById('geminiKey').value.trim();
+  if(gkey){
+    geminiKey=gkey;
+    localStorage.setItem('geminiKey',geminiKey);
+  }
+
+  var ckey=document.getElementById('chatgptKey').value.trim();
+  if(ckey){
+    chatgptKey=ckey;
+    localStorage.setItem('chatgptKey',chatgptKey);
+  }
+
+  localStorage.setItem('apiKey',apiKey);
+  document.getElementById('err1').style.display='none';
+  goTo(2);
+};
+
+document.getElementById('btn2').onclick=function(){
+  var b=document.getElementById('clientBusiness').value.trim();
+  var r=document.getElementById('clientRequirement').value.trim();
+  var e=document.getElementById('myExperience').value.trim();
+  if(!b||!r||!e){document.getElementById('err2').style.display='block';return;}
+  clientBusiness=b;clientRequirement=r;clientBudget=document.getElementById('clientBudget').value.trim();
+  clientPeriod=document.getElementById('clientPeriod').value.trim();
+  myExperience=e;myAchievements=document.getElementById('myAchievements').value.trim();
+  myApproach=document.getElementById('myApproach').value.trim();
+
+  // 経験レベルの取得
+  experienceLevels=[];
+  document.querySelectorAll('.experience-checkbox:checked').forEach(function(checkbox){
+    experienceLevels.push(checkbox.value);
+  });
+  if(experienceLevels.length>0){
+    localStorage.setItem('experienceLevels',JSON.stringify(experienceLevels));
+  }
+
+  // ジャンル詳細フィールドの値を読み込む
+  var genreFields=document.querySelectorAll('.genre-field');
+  genreDetails={};
+  genreFields.forEach(function(field){
+    var id=field.getAttribute('data-id');
+    var val=field.value.trim();
+    if(val)genreDetails[id]=val;
+  });
+
+  document.getElementById('err2').style.display='none';
+  goTo(3);
+  generateProposals();
+};
+
+async function generateProposals(){
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('btn3').style.display='none';
+
+  // ジャンル情報をプロンプトに含める
+  var genreInfo='';
+  if(selectedGenre && genreConfig[selectedGenre]){
+    var genreLabel=genreConfig[selectedGenre].name;
+    genreInfo='【提案のジャンル】\n'+genreLabel+'\n';
+    if(Object.keys(genreDetails).length>0){
+      genreInfo+='詳細情報：\n';
+      for(var key in genreDetails){
+        var config=genreConfig[selectedGenre].fields.find(function(f){return f.id===key;});
+        if(config){
+          genreInfo+=config.label+'：'+genreDetails[key]+'\n';
+        }
+      }
+      genreInfo+='\n';
+    }
+  }
+
+  // 経験レベル情報をプロンプトに含める
+  var experienceInfo='';
+  if(experienceLevels.length>0){
+    experienceInfo='【経験レベル】\n'+experienceLevels.join('、')+'\n\n';
+  }
+
+  var patternRules='【プロフェッショナルな提案の生成ルール】\n'
+    +'以下5つの異なるアプローチで提案を生成してください。\n'
+    +'各提案は、プロが実際に行うようなリサーチと分析に基づいた内容にしてください。\n\n'
+    +'1. 業界分析型：クライアントの業界特性を考慮した深い提案\n'
+    +'   - 業界のトレンド、課題、機会を認識した上での提案\n'
+    +'   - 競合他社との差別化方法を明確にする\n\n'
+    +'2. 課題深掘り型：クライアントの表面的な要件の背後にある本質的な課題を解決する提案\n'
+    +'   - 「要件の背景は何か」を推察し、根本原因を解決する\n'
+    +'   - 単なる作業提供ではなく、ビジネス成果につなぐ方法を提示\n\n'
+    +'3. ROI重視型：投資対効果を明確に示す提案\n'
+    +'   - 実装により期待できる具体的な成果・数値目標を提示\n'
+    +'   - コスト対効果を明確にして信頼性を高める\n\n'
+    +'4. 実績活用型：具体的な成功事例を活用した説得力のある提案\n'
+    +'   - 類似案件での成功パターンを参考にした提案\n'
+    +'   - 長期的なパートナーシップの価値を示す\n\n'
+    +'5. カスタマイズ型：クライアント特有のニーズに完全に特化した提案\n'
+    +'   - 予算・期間・業界を踏まえた独自の解決策\n'
+    +'   - 他社にはできない、このクライアントだけの提案\n';
+
+  if(selectedGenre && genreConfig[selectedGenre]){
+    patternRules+='上記5パターンは、すべて'+genreConfig[selectedGenre].name+'のジャンルに特化した内容としてください。\n';
+  }
+
+  var prompt='以下の情報に基づいて、プロフェッショナルな提案文を5パターン生成してください。\n'
+    +'各提案は、業界知識・競合分析・ROI視点を含めた「プロのアプローチ」に基づいてください。\n\n'
+    +'【クライアント情報】\n'
+    +'事業内容：'+clientBusiness+'\n'
+    +'要件：'+clientRequirement+'\n'
+    +'予算：'+clientBudget+'\n'
+    +'期間：'+clientPeriod+'\n\n'
+    +'【あなたの情報】\n'
+    +'経験：'+myExperience+'\n'
+    +'実績：'+myAchievements+'\n'
+    +'得意なアプローチ：'+myApproach+'\n\n'
+    +experienceInfo
+    +genreInfo
+    +patternRules+'\n'
+    +'【提案文の要件】\n'
+    +'- 相手の業界・課題を理解した上での提案\n'
+    +'- 単なる作業内容ではなく、ビジネス成果を強調\n'
+    +'- ROI・期待効果を具体的に示す（可能な限り数値化）\n'
+    +'- 長期的な価値提供を示唆\n'
+    +'- 信頼感と専門性を感じさせる表現\n\n'
+    +'以下のJSON形式で返してください：\n'
+    +'[\n'
+    +'  {\n'
+    +'    "name": "パターン名",\n'
+    +'    "approach": "アプローチの説明（1文）",\n'
+    +'    "proposal": "提案文本文（300～500字の自然な日本語提案文。プロのリサーチと分析が反映されたもの）",\n'
+    +'    "scores": {"説得力":4,"実現可能性":5,"カスタマイズ度":3,"信頼性":4,"実装スピード":5}\n'
+    +'  }\n'
+    +']\n\n'
+    +'注意：JSON形式のみ返してください。マークダウンコードブロック記号は使用しないでください。';
+
+  try{
+    console.log('提案生成開始...');
+    console.log('プロンプト長:', prompt.length);
+
+    var res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-opus-5-5',
+        max_tokens:4000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+
+    console.log('APIレスポンス受信');
+    var data=await res.json();
+    console.log('レスポンスパース完了:', data);
+    console.log('=== 提案生成の content 配列詳細 ===');
+    console.log('content.length:', data.content?.length);
+    if(data.content){
+      data.content.forEach(function(c, i){
+        console.log('content['+i+']:', c.type, c.text ? '(text あり)' : '(text なし)');
+        if(c.text){
+          console.log('  テキスト最初の100文字:', c.text.substring(0, 100));
+        }
+      });
+    }
+
+    if(data.error)throw new Error(data.error.message||'APIエラー');
+    if(!data.content || data.content.length===0)throw new Error('レスポンスが不正です');
+
+    // text フィールドを持つ要素を探す（Extended Thinking の場合、content[0] は thinking で、text は content[1] にある）
+    var text='';
+    for(var i=0; i<data.content.length; i++){
+      if(data.content[i].type==='text' && data.content[i].text){
+        text=data.content[i].text;
+        console.log('text フィールドを見つけた: content['+i+']');
+        break;
+      }
+    }
+
+    if(!text){
+      throw new Error('提案テキストが見つかりません');
+    }
+    console.log('提案テキスト:', text.substring(0, 200));
+
+    var clean=text.replace(/```json|```/g,'').trim();
+    console.log('=== パース前のテキスト（最初の500文字） ===');
+    console.log(clean.substring(0, 500));
+    console.log('=== パース前のテキスト（最後の500文字） ===');
+    console.log(clean.substring(clean.length - 500));
+
+    try{
+      proposals=JSON.parse(clean);
+    }catch(parseErr){
+      console.error('❌ JSON パース失敗:', parseErr.message);
+      console.log('✓ 正規表現フォールバック処理を開始...');
+
+      proposals=[];
+      var proposalMatches=clean.match(/\{[\s\S]*?"name"[\s\S]*?"proposal"[\s\S]*?\}/g);
+      if(proposalMatches){
+        console.log('✓ 正規表現で', proposalMatches.length, '件の提案オブジェクトを検出');
+        proposalMatches.forEach(function(match, idx){
+          try{
+            var obj=JSON.parse(match);
+            proposals.push(obj);
+            console.log('  提案', idx+1, '✓ パース成功:', obj.name);
+          }catch(parseErr){
+            console.warn('  提案', idx+1, '❌ JSON パース失敗、フィールド抽出開始');
+            var nameMatch=match.match(/"name"\s*:\s*"([^"\\]|\\.)*"/);
+            var approachMatch=match.match(/"approach"\s*:\s*"([^"\\]|\\.)*"/);
+            var proposalMatch=match.match(/"proposal"\s*:\s*"([^"\\]|\\.)*"/);
+
+            if(nameMatch && proposalMatch){
+              var name=nameMatch[0].match(/"name"\s*:\s*"(.*)"/)[1];
+              var approach=approachMatch ? approachMatch[0].match(/"approach"\s*:\s*"(.*)"/)[1] : '未設定';
+              var proposal=proposalMatch[0].match(/"proposal"\s*:\s*"(.*)"/)[1];
+              proposals.push({name:name, approach:approach, proposal:proposal});
+              console.log('  提案', idx+1, '✓ フィールド抽出成功:', name);
+            }
+          }
+        });
+      }
+
+      console.log('✓ フォールバック処理完了:', proposals.length, '件の提案を抽出');
+      if(proposals.length===0){
+        console.warn('⚠️提案が0件のため、最小提案を作成');
+        proposals=[{
+          name: '提案1',
+          approach: '提案生成に失敗しました',
+          proposal: 'APIの応答にエラーがあります。もう一度生成してください。'
+        }];
+      }
+    }
+    console.log('提案パース完了:', proposals.length, '件');
+
+    renderProposals();
+    if(proposals.length > 0){
+      showProposal(0);
+    }
+    document.getElementById('loading').classList.remove('show');
+    goTo(4);
+  }catch(err){
+    console.error('提案生成エラー:', err);
+    console.error('エラースタック:', err.stack);
+    document.getElementById('loading').classList.remove('show');
+    var errMsg='エラー：'+(err.message||'もう一度お試しください');
+    document.getElementById('err3').style.display='block';
+    document.getElementById('err3').textContent=errMsg;
+    alert(errMsg);
+    document.getElementById('btn3').style.display='block';
+    document.getElementById('btn3').textContent='もう一度生成する';
+    document.getElementById('btn3').onclick=generateProposals;
+    document.getElementById('btn3back').style.display='block';
+  }
+}
+
+function renderProposals(){
+  var tabs=document.getElementById('proposalTabs');
+  tabs.innerHTML='';
+  proposals.forEach(function(p,i){
+    var btn=document.createElement('button');
+    btn.className='tab-btn'+(i===0?' active':'');
+    btn.textContent=''+(i+1);
+    btn.id='proposal-btn-'+i;
+    btn.dataset.index=i;
+    (function(index){
+      btn.addEventListener('click', function(){
+        showProposal(index);
+      });
+    })(i);
+    tabs.appendChild(btn);
+  });
+}
+
+function showProposal(idx){
+  console.log('showProposal called with idx:', idx);
+  currentProposal=idx;
+  var p=proposals[idx];
+
+  if(!p){
+    console.error('提案が見つかりません:', idx, 'proposals.length:', proposals.length);
+    document.getElementById('proposalContent').innerHTML='<div style="padding:20px;color:var(--warning);">提案を生成してください</div>';
+    return;
+  }
+
+  // ボタンのアクティブ状態を更新（dataset.index を使用）
+  var tabs=document.getElementById('proposalTabs');
+  if(tabs){
+    var buttons=tabs.querySelectorAll('.tab-btn');
+    console.log('ボタン数:', buttons.length, 'アクティブにするボタン:', idx);
+    for(var i=0; i<buttons.length; i++){
+      var btnIdx=parseInt(buttons[i].dataset.index);
+      console.log('ボタン', i, '-> dataset.index:', btnIdx, 'idx:', idx, '一致:', (btnIdx===idx));
+      if(btnIdx===idx){
+        buttons[i].classList.add('active');
+        console.log('✓ ボタン', i, 'にアクティブクラス追加');
+      }else{
+        buttons[i].classList.remove('active');
+      }
+    }
+  }
+
+  var html='<div class="proposal-card">'
+    +'<div class="proposal-title">'+(p.name||'提案')+' </div>'
+    +'<div style="font-size:0.75rem;color:var(--muted);margin-bottom:10px;">📌 '+(p.approach||'')+' </div>'
+    +'<div class="proposal-text">'+(p.proposal||'')+' </div>';
+
+  if(p.scores){
+    html+='<div class="scores">';
+    for(var key in p.scores){
+      var s=p.scores[key];
+      var stars='★'.repeat(s)+'☆'.repeat(5-s);
+      html+='<div class="score-item"><div class="score-label">'+key+'</div><div class="score-stars">'+stars+' '+s+'/5</div></div>';
+    }
+    html+='</div>';
+  }
+
+  html+='</div>';
+  document.getElementById('proposalContent').innerHTML=html;
+
+  document.getElementById('evalSection').style.display='block';
+}
+
+document.getElementById('btnCopyTemplate').onclick=function(){
+  var template='以下の提案文を、以下の視点から添削・評価してください。\n\n【提案文】\n'+proposals[currentProposal].proposal+'\n\n【評価視点】\n1. 説得力：クライアントを納得させる力\n2. 実現可能性：実装できるか、現実的か\n3. カスタマイズ度：クライアント特有のニーズへの対応度\n4. 信頼性：提案者の信頼性を感じさせるか\n5. 実装スピード：どのくらい早く実装できそうか\n6. 差別化：競合他社との差別化はあるか\n7. 分かりやすさ：表現は明確か\n8. 前向き感：クライアント側が前向きになれるか\n\n改善提案を含めて、JSON形式で返してください：\n{\n  "comment": "全体的な評価コメント",\n  "strengths": "強みの説明",\n  "improvements": "具体的な改善提案",\n  "revised_proposal": "改善版の提案文（オプション）"\n}';
+  navigator.clipboard.writeText(template).then(function(){
+    alert('テンプレートをコピーしました。ChatGPT等に貼り付けて添削を依頼してください。');
+  });
+};
+
+document.getElementById('btnImprove').onclick=async function(){
+  var evalText=document.getElementById('evalInput').value.trim();
+  if(!evalText){alert('添削結果を貼り付けてください');return;}
+
+  try{
+    var evalJson=JSON.parse(evalText);
+    document.getElementById('evalSection').style.display='none';
+    document.getElementById('loading').classList.add('show');
+
+    var improvePrompt='以下の添削評価を踏まえて、提案文を改善してください。\n\n【元の提案文】\n'+proposals[currentProposal].proposal+'\n\n【評価】\n'+JSON.stringify(evalJson,null,2)+'\n\n改善版の提案文をJSON形式で返してください：\n{\n  "improved_proposal": "改善版の提案文",\n  "summary": "改善内容の説明"\n}';
+
+    var res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-opus-5-5',
+        max_tokens:2000,
+        messages:[{role:'user',content:improvePrompt}]
+      })
+    });
+
+    var data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    var text=data.content[0].text;
+    var clean=text.replace(/```json|```/g,'').trim();
+    var improved=JSON.parse(clean);
+
+    proposals[currentProposal].proposal=improved.improved_proposal;
+    document.getElementById('loading').classList.remove('show');
+    showProposal(currentProposal);
+    alert('提案文を改善しました。さらに修正したい場合は、もう一度「添削を反映して改善」をクリックしてください。');
+  }catch(err){
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('evalSection').style.display='block';
+    alert('エラー：'+err.message);
+  }
+};
+
+document.getElementById('btnCopy').onclick=function(){
+  var text=proposals[currentProposal].proposal;
+  navigator.clipboard.writeText(text).then(function(){
+    var status=document.getElementById('copyStatus');
+    status.style.display='block';
+    setTimeout(function(){status.style.display='none';},2000);
+  });
+};
+
+document.getElementById('btnToEval').onclick=function(){
+  goToEvaluation();
+};
+
+document.getElementById('btn2back').onclick=function(){goTo(2);};
+document.getElementById('btn3back').onclick=function(){goTo(2);};
+document.getElementById('btn4back').onclick=function(){goTo(2);};
+document.getElementById('btn5back').onclick=function(){goTo(4);};
+
+// ページ5：評価・改善
+function goToEvaluation(){
+  if(proposals.length===0){
+    alert('提案文を生成してください');
+    return;
+  }
+
+  document.getElementById('page5ProposalText').textContent=proposals[currentProposal].proposal;
+  document.getElementById('page5ClaudeEval').textContent='評価を取得しています...';
+  document.getElementById('page5GeminiEval').textContent='準備中...';
+
+  goTo(5);
+  evaluateProposal();
+}
+
+function evaluateProposal(){
+  // Claude で評価（常に実行）
+  evaluateWithClaude();
+
+  // Gemini チェックがあり、キーがあれば Gemini で評価
+  if(document.getElementById('useGemini').checked && geminiKey){
+    evaluateWithGemini();
+  }else{
+    document.getElementById('page5GeminiEval').textContent='';
+  }
+
+  // ChatGPT チェックがあり、キーがあれば ChatGPT で評価
+  if(document.getElementById('useChatGPT').checked && chatgptKey){
+    evaluateWithChatGPT();
+  }else{
+    document.getElementById('page5ChatGPTEval').textContent='';
+  }
+}
+
+function evaluateWithClaude(){
+  var evaluationPrompt='以下の提案文を、以下の視点から評価してください。JSON形式で返してください。\n\n【提案文】\n'+proposals[currentProposal].proposal+'\n\n【評価視点】\n1. 説得力：クライアントを納得させる力\n2. 実現可能性：実装できるか、現実的か\n3. カスタマイズ度：クライアント特有のニーズへの対応度\n4. 信頼性：提案者の信頼性を感じさせるか\n\n以下のJSON形式で返してください：\n{\n  "summary":"1文での全体評価",\n  "strengths":"強み（3つまで）",\n  "improvements":"具体的な改善提案"\n}';
+
+  fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':apiKey,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({
+      model:'claude-haiku-4-5-20251001',
+      max_tokens:800,
+      messages:[{role:'user',content:evaluationPrompt}]
+    })
+  }).then(function(res){return res.json();}).then(function(data){
+    if(data.error)throw new Error(data.error.message);
+
+    var text='';
+    for(var i=0;i<data.content.length;i++){
+      if(data.content[i].type==='text'){
+        text=data.content[i].text;
+        break;
+      }
+    }
+
+    try{
+      var clean=text.replace(/```json|```/g,'').trim();
+      var eval=JSON.parse(clean);
+      document.getElementById('page5ClaudeEval').textContent='📌 '+eval.summary+'\n\n強み:\n'+eval.strengths+'\n\n改善提案:\n'+eval.improvements;
+    }catch(e){
+      document.getElementById('page5ClaudeEval').textContent=text;
+    }
+  }).catch(function(err){
+    document.getElementById('page5ClaudeEval').textContent='エラー：'+err.message;
+  });
+}
+
+function evaluateWithChatGPT(){
+  if(!chatgptKey){
+    document.getElementById('page5ChatGPTEval').textContent='ChatGPT APIキーが設定されていません';
+    return;
+  }
+
+  var evaluationPrompt='以下の提案文を、以下の視点から評価してください。JSON形式で返してください。\n\n【提案文】\n'+proposals[currentProposal].proposal+'\n\n【評価視点】\n1. 説得力：クライアントを納得させる力\n2. 実現可能性：実装できるか、現実的か\n3. カスタマイズ度：クライアント特有のニーズへの対応度\n4. 信頼性：提案者の信頼性を感じさせるか\n\n以下のJSON形式で返してください：\n{\n  "summary":"1文での全体評価",\n  "strengths":"強み（3つまで）",\n  "improvements":"具体的な改善提案"\n}';
+
+  fetch('https://api.openai.com/v1/chat/completions',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization':'Bearer '+chatgptKey
+    },
+    body:JSON.stringify({
+      model:'gpt-4o',
+      messages:[{role:'user',content:evaluationPrompt}],
+      temperature:0.7,
+      max_tokens:800
+    })
+  }).then(function(res){return res.json();}).then(function(data){
+    if(data.error){
+      throw new Error(data.error.message||'ChatGPT API エラー');
+    }
+
+    var text='';
+    if(data.choices && data.choices[0] && data.choices[0].message){
+      text=data.choices[0].message.content;
+    }
+
+    try{
+      var clean=text.replace(/```json|```/g,'').trim();
+      var eval=JSON.parse(clean);
+      document.getElementById('page5ChatGPTEval').textContent='📌 '+eval.summary+'\n\n強み:\n'+eval.strengths+'\n\n改善提案:\n'+eval.improvements;
+    }catch(e){
+      document.getElementById('page5ChatGPTEval').textContent=text;
+    }
+  }).catch(function(err){
+    document.getElementById('page5ChatGPTEval').textContent='エラー：'+err.message;
+  });
+}
+
+function evaluateWithGemini(){
+  if(!geminiKey){
+    document.getElementById('page5GeminiEval').textContent='Gemini APIキーが設定されていません';
+    return;
+  }
+
+  var evaluationPrompt='以下の提案文を、以下の視点から評価してください。JSON形式で返してください。\n\n【提案文】\n'+proposals[currentProposal].proposal+'\n\n【評価視点】\n1. 説得力：クライアントを納得させる力\n2. 実現可能性：実装できるか、現実的か\n3. カスタマイズ度：クライアント特有のニーズへの対応度\n4. 信頼性：提案者の信頼性を感じさせるか\n\n以下のJSON形式で返してください：\n{\n  "summary":"1文での全体評価",\n  "strengths":"強み（3つまで）",\n  "improvements":"具体的な改善提案"\n}';
+
+  fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key='+encodeURIComponent(geminiKey),{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json'
+    },
+    body:JSON.stringify({
+      contents:[{
+        parts:[{text:evaluationPrompt}]
+      }]
+    })
+  }).then(function(res){return res.json();}).then(function(data){
+    if(data.error){
+      throw new Error(data.error.message||'Gemini API エラー');
+    }
+
+    var text='';
+    if(data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts){
+      text=data.candidates[0].content.parts[0].text;
+    }
+
+    try{
+      var clean=text.replace(/```json|```/g,'').trim();
+      var eval=JSON.parse(clean);
+      document.getElementById('page5GeminiEval').textContent='📌 '+eval.summary+'\n\n強み:\n'+eval.strengths+'\n\n改善提案:\n'+eval.improvements;
+    }catch(e){
+      document.getElementById('page5GeminiEval').textContent=text;
+    }
+  }).catch(function(err){
+    document.getElementById('page5GeminiEval').textContent='エラー：'+err.message;
+  });
+}
+
+document.getElementById('btnCopyImprovements').onclick=function(){
+  var claudeEval=document.getElementById('page5ClaudeEval').textContent;
+  var text='【Claude による評価】\n'+claudeEval+'\n\n【改善後の提案文】\n（下記に改善案を反映した提案文を入力してください）';
+  navigator.clipboard.writeText(text).then(function(){
+    alert('改善ポイントをコピーしました。ページ4に戻って反映してください。');
+  });
+};
+
+document.getElementById('btnAutoRegenerate').onclick=async function(){
+  var improvementPrompt='以下の評価を踏まえて、提案文を改善してください。改善版の提案文のみを返してください。\n\n【元の提案文】\n'+proposals[currentProposal].proposal+'\n\n【評価】\n'+document.getElementById('page5ClaudeEval').textContent;
+
+  try{
+    this.disabled=true;
+    this.textContent='⏳ 再生成中...';
+
+    var res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-opus-5-5',
+        max_tokens:1500,
+        messages:[{role:'user',content:improvementPrompt}]
+      })
+    });
+
+    var data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+
+    var text='';
+    for(var i=0;i<data.content.length;i++){
+      if(data.content[i].type==='text'){
+        text=data.content[i].text;
+        break;
+      }
+    }
+
+    proposals[currentProposal].proposal=text.trim();
+    document.getElementById('page5ProposalText').textContent=text.trim();
+    alert('提案文を改善しました！');
+    this.disabled=false;
+    this.textContent='✨ 自動再生成';
+  }catch(err){
+    alert('エラー：'+err.message);
+    this.disabled=false;
+    this.textContent='✨ 自動再生成';
+  }
+};
+
+window.onload=function(){
+  var saved=localStorage.getItem('apiKey');
+  if(saved){
+    if(document.getElementById('apiKey'))document.getElementById('apiKey').value=saved;
+  }
+
+  var savedGemini=localStorage.getItem('geminiKey');
+  if(savedGemini){
+    if(document.getElementById('geminiKey'))document.getElementById('geminiKey').value=savedGemini;
+  }
+
+  var savedChatGPT=localStorage.getItem('chatgptKey');
+  if(savedChatGPT){
+    if(document.getElementById('chatgptKey'))document.getElementById('chatgptKey').value=savedChatGPT;
+  }
+
+  // 保存された経験レベルを復元
+  var savedLevels=localStorage.getItem('experienceLevels');
+  if(savedLevels){
+    try{
+      experienceLevels=JSON.parse(savedLevels);
+      experienceLevels.forEach(function(level){
+        document.querySelectorAll('.experience-checkbox').forEach(function(checkbox){
+          if(checkbox.value===level){
+            checkbox.checked=true;
+          }
+        });
+      });
+    }catch(e){
+      console.error('経験レベルの復元に失敗:',e);
+    }
+  }
+
+  setupImageUpload();
+  setupGenreSelect();
+  loadProfiles();
+};
+</script>
 </body>
 </html>
