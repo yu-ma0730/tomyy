@@ -199,32 +199,23 @@ input[type="file"]#imageInput{display:none;}
       <div class="field" style="margin-top:12px;">
         <label>Claude APIキー *</label>
         <input type="password" id="apiKey" placeholder="sk-ant-...">
-        <div style="margin-top:8px;display:flex;align-items:center;">
-          <input type="checkbox" id="useClaude" checked disabled style="cursor:not-allowed;margin-right:8px;">
-          <span style="font-size:0.8rem;color:var(--muted);">必須（常に使用）</span>
-        </div>
+        <div style="margin-top:6px;font-size:0.75rem;color:var(--muted);">必須（常に使用）</div>
       </div>
 
       <div class="field" style="margin-top:16px;">
-        <label>Gemini APIキー</label>
+        <label>Gemini APIキー（オプション）</label>
         <input type="password" id="geminiKey" placeholder="AIzaSy...">
-        <div style="margin-top:8px;display:flex;align-items:center;">
-          <input type="checkbox" id="useGemini" style="margin-right:8px;">
-          <span style="font-size:0.8rem;color:var(--muted);">この評価を使用する</span>
-        </div>
+        <div style="margin-top:6px;font-size:0.75rem;color:var(--muted);">入力するとページ5で自動的に評価が表示されます</div>
       </div>
 
       <div class="field" style="margin-top:16px;">
-        <label>ChatGPT APIキー</label>
+        <label>ChatGPT APIキー（オプション）</label>
         <input type="password" id="chatgptKey" placeholder="sk-proj-...">
-        <div style="margin-top:8px;display:flex;align-items:center;">
-          <input type="checkbox" id="useChatGPT" style="margin-right:8px;">
-          <span style="font-size:0.8rem;color:var(--muted);">この評価を使用する</span>
-        </div>
+        <div style="margin-top:6px;font-size:0.75rem;color:var(--muted);">入力するとページ5で自動的に評価が表示されます</div>
       </div>
 
       <div style="font-size:0.7rem;color:var(--muted);margin-top:16px;background:var(--bg);padding:8px;border-radius:4px;">
-        💡 チェックを入れたAIのみ、ページ5 で評価が表示されます。APIキーを入力してからチェックしてください。
+        💡 Gemini と ChatGPT はオプションです。入力すると、提案を評価するときに自動的に利用されます。
       </div>
       <p class="err" id="err0">※ Claude APIキーを入力してください</p>
 
@@ -1613,15 +1604,15 @@ function evaluateProposal(){
   // Claude で評価（常に実行）
   evaluateWithClaude();
 
-  // Gemini チェックがあり、キーがあれば Gemini で評価
-  if(document.getElementById('useGemini').checked && geminiKey){
+  // Gemini APIキーがあれば自動的に評価
+  if(geminiKey){
     evaluateWithGemini();
   }else{
     document.getElementById('page5GeminiEval').textContent='';
   }
 
-  // ChatGPT チェックがあり、キーがあれば ChatGPT で評価
-  if(document.getElementById('useChatGPT').checked && chatgptKey){
+  // ChatGPT APIキーがあれば自動的に評価
+  if(chatgptKey){
     evaluateWithChatGPT();
   }else{
     document.getElementById('page5ChatGPTEval').textContent='';
